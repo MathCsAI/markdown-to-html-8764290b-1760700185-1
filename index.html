@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown to HTML Converter</title>
+    <!-- Highlight.js CSS theme - using 'github' theme for a clean look -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css">
+    
+    <!-- Embedded CSS for styling, responsiveness, and professionalism -->
+    <style>
+        /* General Body Styling */
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh; /* Ensures footer sticks to bottom on short content */
+        }
+
+        /* Header Styling */
+        header {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 1.5rem 0;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        /* Main Content Area */
+        main {
+            flex: 1; /* Allows main to grow and push footer down */
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            box-sizing: border-box; /* Include padding in width calculation */
+            width: 100%; /* Ensure it takes full width up to max-width */
+        }
+
+        /* Markdown Output Styling */
+        #markdown-output {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            overflow-x: auto; /* For wide content like code blocks */
+        }
+
+        /* Specific Markdown Element Styling for better readability */
+        #markdown-output h1,
+        #markdown-output h2,
+        #markdown-output h3,
+        #markdown-output h4,
+        #markdown-output h5,
+        #markdown-output h6 {
+            color: #2c3e50;
+            margin-top: 1.5em;
+            margin-bottom: 0.8em;
+            line-height: 1.2;
+        }
+
+        #markdown-output h1 { font-size: 2.2em; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+        #markdown-output h2 { font-size: 1.8em; }
+        #markdown-output h3 { font-size: 1.5em; }
+
+        #markdown-output p {
+            margin-bottom: 1em;
+        }
+
+        #markdown-output ul,
+        #markdown-output ol {
+            margin-bottom: 1em;
+            padding-left: 2em;
+        }
+
+        #markdown-output li {
+            margin-bottom: 0.5em;
+        }
+
+        /* Code Block Styling (highlight.js handles most, but these are general) */
+        #markdown-output pre {
+            background-color: #f8f8f8; /* Fallback if highlight.js CSS doesn't load */
+            padding: 1em;
+            border-radius: 4px;
+            overflow-x: auto; /* Scroll for long lines of code */
+            margin-bottom: 1.5em;
+        }
+
+        #markdown-output code {
+            font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Ubuntu Mono', monospace;
+            font-size: 0.9em;
+            background-color: #eee; /* For inline code */
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+        }
+
+        #markdown-output pre code {
+            background-color: transparent; /* Let highlight.js theme handle block code background */
+            padding: 0;
+        }
+
+        /* Loading and Error States */
+        #loading-state, #error-state {
+            text-align: center;
+            padding: 1em;
+            margin-bottom: 1em;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        #loading-state {
+            background-color: #e0f7fa;
+            color: #00796b;
+            border: 1px solid #00796b;
+        }
+
+        #error-state {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #c62828;
+        }
+
+        /* Footer Styling */
+        footer {
+            margin-top: auto; /* Pushes footer to the bottom */
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            text-align: center;
+            padding: 1.5rem 0;
+            font-size: 0.9em;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2rem;
+            }
+            main {
+                margin: 1rem auto;
+                padding: 0 1rem;
+            }
+            #markdown-output {
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            #markdown-output {
+                padding: 1rem;
+            }
+        }
+    </style>
+
+    <!-- marked.js library from CDN for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- highlight.js library from CDN for syntax highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Markdown to HTML Converter</h1>
+    </header>
+
+    <main>
+        <!-- Loading and Error States -->
+        <div id="loading-state" style="display: none;">Loading Markdown content...</div>
+        <div id="error-state" style="display: none;"></div>
+        
+        <!-- The div where the converted Markdown will be rendered -->
+        <div id="markdown-output">
+            <!-- Content will be injected here by JavaScript -->
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 Markdown Converter. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // CRITICAL Requirement: Attachments provided as data URIs must be parsed and used.
+        // The input.md content provided as a base64 encoded data URI.
+        const markdownDataUri = "data:text/markdown;base64,IyBTYW1wbGUgRG9jdW1lbnQKVGhpcyBpcyBhICoqc2FtcGxlKiogbWFya2Rvd24gZG9jdW1lbnQgd2l0aDoKLSBMaXN0cwotIENvZGUgYmxvY2tzCgpgYGBweXRob24KZGVmIGhlbGxvKCk6CiAgICBwcmludCgiSGVsbG8sIFdvcmxkISIpCmBgYAo=";
+
+        // Get references to DOM elements
+        const markdownOutput = document.getElementById('markdown-output');
+        const loadingState = document.getElementById('loading-state');
+        const errorState = document.getElementById('error-state');
+
+        /**
+         * Parses a data URI and decodes its base64 content.
+         * @param {string} dataUri - The data URI string.
+         * @returns {string} The decoded content.
+         * @throws {Error} If the data URI is invalid or decoding fails.
+         */
+        function parseDataUri(dataUri) {
+            try {
+                // Split the data URI to get the base64 part
+                const parts = dataUri.split(',');
+                if (parts.length < 2) {
+                    throw new Error('Invalid data URI format.');
+                }
+                const base64Content = parts[1];
+                
+                // Decode the base64 content
+                return atob(base64Content);
+            } catch (error) {
+                console.error("Error decoding data URI:", error);
+                throw new Error(`Failed to decode data URI: ${error.message}`);
+            }
+        }
+
+        /**
+         * Initializes the application by converting Markdown to HTML and applying syntax highlighting.
+         */
+        function initializeMarkdownConverter() {
+            // Show loading state and clear previous content
+            loadingState.style.display = 'block';
+            markdownOutput.innerHTML = '';
+            errorState.style.display = 'none';
+
+            try {
+                // 1. Parse the Markdown content from the data URI
+                const rawMarkdown = parseDataUri(markdownDataUri);
+
+                // 2. Convert Markdown to HTML using marked.js
+                // Marked.js is loaded via CDN and available globally as 'marked'.
+                // If marked.js is not loaded, this will throw an error.
+                if (typeof marked === 'undefined') {
+                    throw new Error('marked.js library is not loaded.');
+                }
+                const htmlContent = marked.parse(rawMarkdown);
+                
+                // 3. Render the HTML content into the designated output div
+                markdownOutput.innerHTML = htmlContent;
+
+                // 4. Apply syntax highlighting to code blocks using highlight.js
+                // highlight.js is loaded via CDN and available globally as 'hljs'.
+                // hljs.highlightAll() automatically finds <pre><code> blocks and highlights them.
+                if (typeof hljs !== 'undefined') {
+                    hljs.highlightAll();
+                } else {
+                    console.warn('highlight.js library is not loaded. Code blocks will not be highlighted.');
+                    // Optionally, you could display a message to the user here
+                }
+
+                // Hide loading state on success
+                loadingState.style.display = 'none';
+
+            } catch (error) {
+                // Handle any errors during parsing or rendering
+                console.error('Application Error:', error);
+                errorState.innerHTML = `<strong>Error:</strong> Failed to load or render content. ${error.message}`;
+                errorState.style.display = 'block';
+                loadingState.style.display = 'none';
+                markdownOutput.innerHTML = '<p style="color:red; text-align:center;">Content could not be loaded. Please check the console for details.</p>';
+            }
+        }
+
+        // Run the initialization function once the DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', initializeMarkdownConverter);
+    </script>
+</body>
+</html>
